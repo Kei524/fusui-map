@@ -1,0 +1,285 @@
+/**
+ * HTML page templates
+ */
+
+export const mainPage = `
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Fusui Map - AI風水診断</title>
+    <meta name="description" content="生年月日から本命卦を計算し、あなたの吉凶方位を診断します。地図で方位を確認できます。">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
+    <link href="/static/styles.css" rel="stylesheet">
+</head>
+<body class="bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 min-h-screen">
+    <!-- ヘッダー -->
+    <header class="bg-white shadow-md sticky top-0 z-50">
+        <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <i class="fas fa-yin-yang text-3xl text-purple-600 mr-3"></i>
+                    <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
+                        Fusui Map
+                    </h1>
+                </div>
+                <div class="text-sm text-gray-600">
+                    <i class="fas fa-compass mr-1"></i>
+                    AI風水診断
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- メインコンテンツ -->
+    <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <!-- イントロダクション -->
+        <div class="text-center mb-12 fade-in">
+            <h2 class="text-4xl font-bold text-gray-800 mb-4">
+                あなたの風水を無料診断
+            </h2>
+            <p class="text-lg text-gray-600 max-w-2xl mx-auto">
+                生年月日と性別を入力するだけで、八宅派風水に基づく本命卦を計算。<br>
+                吉凶方位、ラッキーカラー、最適な部屋配置をお知らせします。<br>
+                <span class="font-bold text-purple-600">Phase 2: 地図で方位を確認できます！</span>
+            </p>
+        </div>
+
+        <!-- タブナビゲーション -->
+        <div class="mb-8">
+            <div class="border-b border-gray-200">
+                <nav class="flex -mb-px space-x-8 justify-center" aria-label="Tabs">
+                    <button
+                        onclick="switchTab('diagnosis')"
+                        class="tab-button border-purple-600 text-purple-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm"
+                    >
+                        <i class="fas fa-user-circle mr-2"></i>
+                        基本診断
+                    </button>
+                    <button
+                        onclick="switchTab('map')"
+                        class="tab-button border-transparent text-gray-600 hover:text-gray-800 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm"
+                    >
+                        <i class="fas fa-map-marked-alt mr-2"></i>
+                        地図で確認
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- 診断タブ -->
+        <div id="diagnosis-tab" class="tab-content">
+            <!-- 診断フォーム -->
+            <div class="max-w-2xl mx-auto mb-12 fade-in">
+                <div class="bg-white rounded-xl shadow-xl p-6 sm:p-8 hover-lift">
+                    <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                        <i class="fas fa-user-circle mr-3 text-purple-600"></i>
+                        基本情報を入力
+                    </h3>
+                    
+                    <form id="diagnosis-form" class="space-y-6">
+                        <!-- 生年月日 -->
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">
+                                <i class="fas fa-calendar-alt mr-2 text-blue-600"></i>
+                                生年月日
+                            </label>
+                            <div class="grid grid-cols-3 gap-3">
+                                <div>
+                                    <input
+                                        type="number"
+                                        id="year"
+                                        placeholder="年"
+                                        min="1900"
+                                        max="2100"
+                                        required
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    />
+                                    <span class="text-xs text-gray-500 mt-1 block">年</span>
+                                </div>
+                                <div>
+                                    <input
+                                        type="number"
+                                        id="month"
+                                        placeholder="月"
+                                        min="1"
+                                        max="12"
+                                        required
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    />
+                                    <span class="text-xs text-gray-500 mt-1 block">月</span>
+                                </div>
+                                <div>
+                                    <input
+                                        type="number"
+                                        id="day"
+                                        placeholder="日"
+                                        min="1"
+                                        max="31"
+                                        required
+                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                    />
+                                    <span class="text-xs text-gray-500 mt-1 block">日</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- 性別 -->
+                        <div>
+                            <label class="block text-sm font-bold text-gray-700 mb-2">
+                                <i class="fas fa-venus-mars mr-2 text-pink-600"></i>
+                                性別
+                            </label>
+                            <select
+                                id="gender"
+                                required
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            >
+                                <option value="">選択してください</option>
+                                <option value="male">男性</option>
+                                <option value="female">女性</option>
+                            </select>
+                        </div>
+
+                        <!-- 送信ボタン -->
+                        <button
+                            type="submit"
+                            class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold py-4 px-6 rounded-lg hover:from-purple-700 hover:to-pink-700 focus:outline-none focus:ring-4 focus:ring-purple-300 transition-all duration-300 flex items-center justify-center"
+                        >
+                            <i class="fas fa-compass mr-2"></i>
+                            今すぐ診断する
+                        </button>
+                    </form>
+                </div>
+            </div>
+
+            <!-- ローディング -->
+            <div id="loading" class="hidden text-center my-12">
+                <div class="spinner mx-auto mb-4"></div>
+                <p class="text-lg text-gray-600">診断中...</p>
+            </div>
+
+            <!-- 診断結果 -->
+            <div id="result-container" class="hidden fade-in">
+                <div id="result-content"></div>
+            </div>
+        </div>
+
+        <!-- 地図タブ -->
+        <div id="map-tab" class="tab-content hidden">
+            <div class="bg-white rounded-xl shadow-xl p-6 mb-6">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fas fa-map-marked-alt mr-3 text-purple-600"></i>
+                    地図で方位を確認
+                </h3>
+
+                <!-- 住所検索 -->
+                <div class="mb-6">
+                    <label class="block text-sm font-bold text-gray-700 mb-2">
+                        <i class="fas fa-search mr-2 text-blue-600"></i>
+                        住所を検索
+                    </label>
+                    <div class="flex gap-2">
+                        <input
+                            type="text"
+                            id="address-input"
+                            placeholder="例: 東京都渋谷区..."
+                            class="flex-1 px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        />
+                        <button
+                            onclick="searchAddress()"
+                            class="px-6 py-3 bg-blue-600 text-white font-bold rounded-lg hover:bg-blue-700 transition-colors"
+                        >
+                            <i class="fas fa-search"></i>
+                        </button>
+                        <button
+                            onclick="getCurrentLocation()"
+                            class="px-6 py-3 bg-green-600 text-white font-bold rounded-lg hover:bg-green-700 transition-colors"
+                            title="現在地を取得"
+                        >
+                            <i class="fas fa-location-arrow"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 現在の位置情報 -->
+                <div class="mb-4 p-4 bg-gray-50 rounded-lg">
+                    <p class="text-sm text-gray-600 mb-1">
+                        <i class="fas fa-map-pin mr-2"></i>
+                        現在の位置
+                    </p>
+                    <p id="current-location-text" class="text-gray-800 font-medium">
+                        地図をクリックまたは住所を検索してください
+                    </p>
+                </div>
+
+                <!-- マップローディング -->
+                <div id="map-loading" class="hidden text-center py-4">
+                    <div class="spinner mx-auto mb-2"></div>
+                    <p class="text-sm text-gray-600">読み込み中...</p>
+                </div>
+
+                <!-- 地図表示エリア -->
+                <div id="map-canvas" class="w-full h-96 rounded-lg border-2 border-gray-200 mb-6"></div>
+
+                <!-- 周辺施設情報 -->
+                <div class="mt-6">
+                    <h4 class="text-xl font-bold text-gray-800 mb-4 flex items-center">
+                        <i class="fas fa-building mr-2 text-orange-600"></i>
+                        周辺環境の風水チェック
+                    </h4>
+                    <div id="nearby-places-list" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <p class="text-gray-500 text-center py-4 col-span-full">
+                            位置を指定すると周辺環境を分析します
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- 注意事項 -->
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-4 rounded">
+                <div class="flex">
+                    <i class="fas fa-info-circle text-yellow-400 mr-3 mt-1"></i>
+                    <div>
+                        <h4 class="font-bold text-yellow-800 mb-2">ご利用前に</h4>
+                        <p class="text-sm text-yellow-700">
+                            地図機能を利用するには、Google Maps APIキーの設定が必要です。<br>
+                            APIキーが設定されていない場合は、管理者にお問い合わせください。
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- フッター情報 -->
+        <div class="mt-16 text-center text-sm text-gray-600">
+            <p class="mb-2">
+                <i class="fas fa-info-circle mr-1"></i>
+                このサービスは八宅派風水の理論に基づいています
+            </p>
+            <p>
+                診断結果は参考情報としてお楽しみください
+            </p>
+        </div>
+    </main>
+
+    <!-- フッター -->
+    <footer class="bg-white mt-16 py-8 border-t border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <p class="text-gray-600">
+                &copy; 2025 Fusui Map. All rights reserved.
+            </p>
+            <p class="text-xs text-gray-500 mt-2">
+                Phase 2: 地図統合機能を追加しました 🗺️
+            </p>
+        </div>
+    </footer>
+
+    <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="/static/app.js"></script>
+    <script src="/static/map.js"></script>
+</body>
+</html>
+`

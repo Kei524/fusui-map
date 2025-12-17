@@ -18,13 +18,163 @@ import {
   type Fortune,
 } from './utils/fengshui'
 
-const app = new Hono()
+import {
+  calculateBearing,
+  bearingToDirection,
+  calculateDistance,
+  formatDistance,
+  evaluatePlaceImpact,
+  mapGooglePlaceType,
+  type PlaceType,
+} from './utils/location'
+
+import { mainPage } from './pages'
+
+type Bindings = {
+  GOOGLE_MAPS_API_KEY?: string
+}
+
+const app = new Hono<{ Bindings: Bindings }>()
 
 // Enable CORS for API routes
 app.use('/api/*', cors())
 
 // Serve static files
 app.use('/static/*', serveStatic({ root: './public' }))
+
+// API: Google Maps設定を取得
+app.get('/api/map-config', async (c) => {
+  const apiKey = c.env?.GOOGLE_MAPS_API_KEY || 'YOUR_API_KEY_HERE'
+  return c.json({ apiKey })
+})
+
+// API: 住所からジオコーディング
+app.get('/api/geocode', async (c) => {
+  const address = c.req.query('address')
+  const apiKey = c.env?.GOOGLE_MAPS_API_KEY
+
+  if (!address) {
+    return c.json({ error: '住所が指定されていません' }, 400)
+  }
+
+  if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+    return c.json({ error: 'Google Maps APIキーが設定されていません' }, 500)
+  }
+
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?address=${encodeURIComponent(address)}&key=${apiKey}`
+    const response = await fetch(url)
+    const data: any = await response.json()
+
+    if (data.status !== 'OK' || !data.results || data.results.length === 0) {
+      return c.json({ error: '住所が見つかりませんでした' }, 404)
+    }
+
+    const result = data.results[0]
+    return c.json({
+      lat: result.geometry.location.lat,
+      lng: result.geometry.location.lng,
+      formatted_address: result.formatted_address,
+    })
+  } catch (error) {
+    console.error('Geocoding error:', error)
+    return c.json({ error: 'ジオコーディングに失敗しました' }, 500)
+  }
+})
+
+// API: 座標から逆ジオコーディング
+app.get('/api/reverse-geocode', async (c) => {
+  const lat = c.req.query('lat')
+  const lng = c.req.query('lng')
+  const apiKey = c.env?.GOOGLE_MAPS_API_KEY
+
+  if (!lat || !lng) {
+    return c.json({ error: '座標が指定されていません' }, 400)
+  }
+
+  if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+    return c.json({ error: 'Google Maps APIキーが設定されていません' }, 500)
+  }
+
+  try {
+    const url = `https://maps.googleapis.com/maps/api/geocode/json?latlng=${lat},${lng}&key=${apiKey}`
+    const response = await fetch(url)
+    const data: any = await response.json()
+
+    if (data.status !== 'OK' || !data.results || data.results.length === 0) {
+      return c.json({ formatted_address: `緯度: ${lat}, 経度: ${lng}` })
+    }
+
+    const result = data.results[0]
+    return c.json({
+      formatted_address: result.formatted_address,
+    })
+  } catch (error) {
+    console.error('Reverse geocoding error:', error)
+    return c.json({ formatted_address: `緯度: ${lat}, 経度: ${lng}` })
+  }
+})
+
+// API: 周辺施設を取得
+app.get('/api/nearby-places', async (c) => {
+  const lat = parseFloat(c.req.query('lat') || '0')
+  const lng = parseFloat(c.req.query('lng') || '0')
+  const radius = parseInt(c.req.query('radius') || '1000')
+  const apiKey = c.env?.GOOGLE_MAPS_API_KEY
+
+  if (!lat || !lng) {
+    return c.json({ error: '座標が指定されていません' }, 400)
+  }
+
+  if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+    return c.json({ places: [] })
+  }
+
+  try {
+    // Places API Nearby Searchを使用
+    const types = ['cemetery', 'hospital', 'park', 'place_of_worship', 'school', 'transit_station']
+    const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=${radius}&types=${types.join('|')}&key=${apiKey}`
+    
+    const response = await fetch(url)
+    const data: any = await response.json()
+
+    if (data.status !== 'OK' || !data.results) {
+      return c.json({ places: [] })
+    }
+
+    // 結果を処理
+    const places = data.results
+      .slice(0, 10) // 最大10件
+      .map((place: any) => {
+        const placeLat = place.geometry.location.lat
+        const placeLng = place.geometry.location.lng
+        const distance = calculateDistance(lat, lng, placeLat, placeLng)
+        const bearing = calculateBearing(lat, lng, placeLat, placeLng)
+        const direction = bearingToDirection(bearing)
+        
+        const placeType = mapGooglePlaceType(place.types)
+        if (!placeType) return null
+
+        const evaluation = evaluatePlaceImpact(placeType)
+
+        return {
+          type: placeType,
+          name: place.name,
+          distance: formatDistance(distance),
+          direction: DIRECTION_NAMES[direction],
+          bearing,
+          impact: evaluation.impact,
+          description: evaluation.description,
+        }
+      })
+      .filter((p: any) => p !== null)
+
+    return c.json({ places })
+  } catch (error) {
+    console.error('Nearby places error:', error)
+    return c.json({ places: [] })
+  }
+})
 
 // API: 風水診断
 app.post('/api/diagnose', async (c) => {
@@ -113,171 +263,7 @@ app.post('/api/diagnose', async (c) => {
 
 // メインページ
 app.get('/', (c) => {
-  return c.html(`
-    <!DOCTYPE html>
-    <html lang="ja">
-    <head>
-        <meta charset="UTF-8">
-        <meta name="viewport" content="width=device-width, initial-scale=1.0">
-        <title>Fusui Map - AI風水診断</title>
-        <meta name="description" content="生年月日から本命卦を計算し、あなたの吉凶方位を診断します。八宅派風水に基づく無料の風水診断サービス。">
-        <script src="https://cdn.tailwindcss.com"></script>
-        <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
-        <link href="/static/styles.css" rel="stylesheet">
-    </head>
-    <body class="bg-gradient-to-br from-purple-50 via-pink-50 to-blue-50 min-h-screen">
-        <!-- ヘッダー -->
-        <header class="bg-white shadow-md sticky top-0 z-50">
-            <div class="max-w-7xl mx-auto px-4 py-4 sm:px-6 lg:px-8">
-                <div class="flex items-center justify-between">
-                    <div class="flex items-center">
-                        <i class="fas fa-yin-yang text-3xl text-purple-600 mr-3"></i>
-                        <h1 class="text-2xl sm:text-3xl font-bold bg-gradient-to-r from-purple-600 to-pink-600 bg-clip-text text-transparent">
-                            Fusui Map
-                        </h1>
-                    </div>
-                    <div class="text-sm text-gray-600">
-                        <i class="fas fa-compass mr-1"></i>
-                        AI風水診断
-                    </div>
-                </div>
-            </div>
-        </header>
-
-        <!-- メインコンテンツ -->
-        <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
-            <!-- イントロダクション -->
-            <div class="text-center mb-12 fade-in">
-                <h2 class="text-4xl font-bold text-gray-800 mb-4">
-                    あなたの風水を無料診断
-                </h2>
-                <p class="text-lg text-gray-600 max-w-2xl mx-auto">
-                    生年月日と性別を入力するだけで、八宅派風水に基づく本命卦を計算。<br>
-                    吉凶方位、ラッキーカラー、最適な部屋配置をお知らせします。
-                </p>
-            </div>
-
-            <!-- 診断フォーム -->
-            <div class="max-w-2xl mx-auto mb-12 fade-in">
-                <div class="bg-white rounded-xl shadow-xl p-6 sm:p-8 hover-lift">
-                    <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
-                        <i class="fas fa-user-circle mr-3 text-purple-600"></i>
-                        基本情報を入力
-                    </h3>
-                    
-                    <form id="diagnosis-form" class="space-y-6">
-                        <!-- 生年月日 -->
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-2">
-                                <i class="fas fa-calendar-alt mr-2 text-blue-600"></i>
-                                生年月日
-                            </label>
-                            <div class="grid grid-cols-3 gap-3">
-                                <div>
-                                    <input
-                                        type="number"
-                                        id="year"
-                                        placeholder="年"
-                                        min="1900"
-                                        max="2100"
-                                        required
-                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                                    />
-                                    <span class="text-xs text-gray-500 mt-1 block">年</span>
-                                </div>
-                                <div>
-                                    <input
-                                        type="number"
-                                        id="month"
-                                        placeholder="月"
-                                        min="1"
-                                        max="12"
-                                        required
-                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                                    />
-                                    <span class="text-xs text-gray-500 mt-1 block">月</span>
-                                </div>
-                                <div>
-                                    <input
-                                        type="number"
-                                        id="day"
-                                        placeholder="日"
-                                        min="1"
-                                        max="31"
-                                        required
-                                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                                    />
-                                    <span class="text-xs text-gray-500 mt-1 block">日</span>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- 性別 -->
-                        <div>
-                            <label class="block text-sm font-bold text-gray-700 mb-2">
-                                <i class="fas fa-venus-mars mr-2 text-pink-600"></i>
-                                性別
-                            </label>
-                            <select
-                                id="gender"
-                                required
-                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
-                            >
-                                <option value="">選択してください</option>
-                                <option value="male">男性</option>
-                                <option value="female">女性</option>
-                            </select>
-                        </div>
-
-                        <!-- 送信ボタン -->
-                        <button
-                            type="submit"
-                            class="w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold py-4 px-6 rounded-lg hover:from-purple-700 hover:to-pink-700 focus:outline-none focus:ring-4 focus:ring-purple-300 transition-all duration-300 flex items-center justify-center"
-                        >
-                            <i class="fas fa-compass mr-2"></i>
-                            今すぐ診断する
-                        </button>
-                    </form>
-                </div>
-            </div>
-
-            <!-- ローディング -->
-            <div id="loading" class="hidden text-center my-12">
-                <div class="spinner mx-auto mb-4"></div>
-                <p class="text-lg text-gray-600">診断中...</p>
-            </div>
-
-            <!-- 診断結果 -->
-            <div id="result-container" class="hidden fade-in">
-                <div id="result-content"></div>
-            </div>
-
-            <!-- フッター情報 -->
-            <div class="mt-16 text-center text-sm text-gray-600">
-                <p class="mb-2">
-                    <i class="fas fa-info-circle mr-1"></i>
-                    このサービスは八宅派風水の理論に基づいています
-                </p>
-                <p>
-                    診断結果は参考情報としてお楽しみください
-                </p>
-            </div>
-        </main>
-
-        <!-- フッター -->
-        <footer class="bg-white mt-16 py-8 border-t border-gray-200">
-            <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
-                <p class="text-gray-600">
-                    &copy; 2025 Fusui Map. All rights reserved.
-                </p>
-            </div>
-        </footer>
-
-        <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
-        <script src="/static/app.js"></script>
-    </body>
-    </html>
-  `)
+  return c.html(mainPage)
 })
 
 export default app
