@@ -50,7 +50,7 @@ export const mainPage = `
         <!-- タブナビゲーション -->
         <div class="mb-8">
             <div class="border-b border-gray-200">
-                <nav class="flex -mb-px space-x-8 justify-center" aria-label="Tabs">
+                <nav class="flex -mb-px space-x-4 justify-center flex-wrap" aria-label="Tabs">
                     <button
                         onclick="switchTab('diagnosis')"
                         class="tab-button border-purple-600 text-purple-600 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm"
@@ -64,6 +64,13 @@ export const mainPage = `
                     >
                         <i class="fas fa-map-marked-alt mr-2"></i>
                         地図で確認
+                    </button>
+                    <button
+                        onclick="switchTab('floorplan')"
+                        class="tab-button border-transparent text-gray-600 hover:text-gray-800 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm"
+                    >
+                        <i class="fas fa-home mr-2"></i>
+                        間取り診断
                     </button>
                 </nav>
             </div>
@@ -253,6 +260,70 @@ export const mainPage = `
             </div>
         </div>
 
+        <!-- 間取り診断タブ -->
+        <div id="floorplan-tab" class="tab-content hidden">
+            <div class="bg-white rounded-xl shadow-xl p-6 mb-6">
+                <h3 class="text-2xl font-bold text-gray-800 mb-6 flex items-center">
+                    <i class="fas fa-home mr-3 text-purple-600"></i>
+                    間取り図をAIで解析
+                </h3>
+
+                <p class="text-gray-600 mb-6">
+                    間取り図をアップロードすると、Google Gemini AIが自動で部屋を認識し、
+                    バグアマップ（八卦）に基づいた風水診断を行います。
+                </p>
+
+                <!-- アップロードエリア -->
+                <div id="drop-zone" class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center cursor-pointer hover:border-purple-500 hover:bg-purple-50 transition-colors mb-6">
+                    <div id="upload-placeholder">
+                        <i class="fas fa-cloud-upload-alt text-6xl text-gray-400 mb-4"></i>
+                        <p class="text-lg text-gray-700 mb-2">クリックまたはドラッグ＆ドロップ</p>
+                        <p class="text-sm text-gray-500">PNG, JPG, GIF (最大10MB)</p>
+                    </div>
+                    <div id="image-preview" class="hidden"></div>
+                    <input type="file" id="floorplan-upload" accept="image/*" class="hidden">
+                </div>
+
+                <!-- 解析ボタン -->
+                <button
+                    id="analyze-button"
+                    onclick="analyzeFloorPlan()"
+                    class="hidden w-full bg-gradient-to-r from-purple-600 to-pink-600 text-white font-bold py-4 px-6 rounded-lg hover:from-purple-700 hover:to-pink-700 focus:outline-none focus:ring-4 focus:ring-purple-300 transition-all duration-300 flex items-center justify-center"
+                >
+                    <i class="fas fa-magic mr-2"></i>
+                    AIで解析する
+                </button>
+
+                <!-- ローディング -->
+                <div id="floorplan-loading" class="hidden text-center my-12">
+                    <div class="spinner mx-auto mb-4"></div>
+                    <p class="text-lg text-gray-600">AI解析中...</p>
+                    <p class="text-sm text-gray-500 mt-2">30秒ほどお待ちください</p>
+                </div>
+
+                <!-- 解析結果 -->
+                <div id="floorplan-result" class="hidden mt-8">
+                    <div id="floorplan-result-content"></div>
+                </div>
+            </div>
+
+            <!-- 注意事項 -->
+            <div class="bg-blue-50 border-l-4 border-blue-400 p-4 rounded">
+                <div class="flex">
+                    <i class="fas fa-info-circle text-blue-400 mr-3 mt-1"></i>
+                    <div>
+                        <h4 class="font-bold text-blue-800 mb-2">ご利用にあたって</h4>
+                        <ul class="text-sm text-blue-700 list-disc list-inside space-y-1">
+                            <li>Google Gemini AIを使用します（無料枠: 1日1,500回）</li>
+                            <li>間取り図は保存されません（プライバシー保護）</li>
+                            <li>解析精度はAIの判断によります</li>
+                            <li>診断結果は参考情報としてお楽しみください</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <!-- フッター情報 -->
         <div class="mt-16 text-center text-sm text-gray-600">
             <p class="mb-2">
@@ -272,7 +343,7 @@ export const mainPage = `
                 &copy; 2025 Fusui Map. All rights reserved.
             </p>
             <p class="text-xs text-gray-500 mt-2">
-                Phase 2: 地図統合機能を追加しました 🗺️
+                Phase 3: AI間取り診断機能を追加しました 🏠🤖
             </p>
         </div>
     </footer>
@@ -280,6 +351,7 @@ export const mainPage = `
     <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
     <script src="/static/app.js"></script>
     <script src="/static/map.js"></script>
+    <script src="/static/floorplan.js"></script>
 </body>
 </html>
 `

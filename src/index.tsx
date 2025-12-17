@@ -29,9 +29,11 @@ import {
 } from './utils/location'
 
 import { mainPage } from './pages'
+import { analyzeFloorPlan, determineBaguaArea, getBaguaAdvice, BAGUA_INFO } from './utils/floorplan'
 
 type Bindings = {
   GOOGLE_MAPS_API_KEY?: string
+  GEMINI_API_KEY?: string
 }
 
 const app = new Hono<{ Bindings: Bindings }>()
@@ -223,6 +225,72 @@ app.get('/api/nearby-places', async (c) => {
   } catch (error) {
     console.error('Nearby places error:', error)
     return c.json({ places: [] })
+  }
+})
+
+// API: 間取り図解析
+app.post('/api/analyze-floorplan', async (c) => {
+  try {
+    const body = await c.req.json()
+    const { image, kuaNumber } = body
+    const apiKey = c.env?.GEMINI_API_KEY
+
+    if (!image) {
+      return c.json({ error: '画像データが必要です' }, 400)
+    }
+
+    if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
+      return c.json({ error: 'Gemini APIキーが設定されていません' }, 500)
+    }
+
+    // Base64データからヘッダーを除去
+    const base64Data = image.replace(/^data:image\/\w+;base64,/, '')
+
+    // Gemini APIで間取り図を解析
+    const analysis = await analyzeFloorPlan(base64Data, apiKey)
+
+    // 各部屋にバグアエリアを割り当て
+    analysis.rooms = analysis.rooms.map((room) => {
+      const centerX = room.position.x + room.position.width / 2
+      const centerY = room.position.y + room.position.height / 2
+      const baguaArea = determineBaguaArea(centerX, centerY, analysis.entrance?.direction)
+
+      return {
+        ...room,
+        baguaArea,
+      }
+    })
+
+    // 本命卦に基づいたアドバイスを追加
+    if (kuaNumber) {
+      const kuaAdvice = `あなたの本命卦は${kuaNumber}卦です。`
+      analysis.suggestions.unshift(kuaAdvice)
+    }
+
+    // 各部屋のバグアアドバイスを追加
+    analysis.rooms.forEach((room) => {
+      if (room.baguaArea) {
+        const advice = getBaguaAdvice(room.baguaArea, room.type)
+        analysis.suggestions.push(`${room.name}: ${advice}`)
+      }
+    })
+
+    // バグアマップ情報を追加
+    const baguaMap = Object.entries(BAGUA_INFO).map(([area, info]) => ({
+      area,
+      ...info,
+    }))
+
+    return c.json({
+      ...analysis,
+      baguaMap,
+    })
+  } catch (error: any) {
+    console.error('Floor plan analysis error:', error)
+    return c.json(
+      { error: '間取り図の解析に失敗しました: ' + error.message },
+      500
+    )
   }
 })
 
