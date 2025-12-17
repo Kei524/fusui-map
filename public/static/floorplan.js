@@ -160,7 +160,7 @@ function displayAnalysisResult(result) {
     </li>
   `).join('');
   
-  const玄関Info = result.entrance ? `
+  const entranceInfo = result.entrance ? `
     <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded mb-6">
       <h4 class="font-bold text-blue-800 mb-2">
         <i class="fas fa-door-open mr-2"></i>
@@ -172,7 +172,7 @@ function displayAnalysisResult(result) {
   
   container.innerHTML = `
     <div class="space-y-6">
-      ${玄関Info}
+      ${entranceInfo}
       
       <!-- バグアマップ -->
       <div class="bg-white rounded-lg p-6 shadow-lg">
