@@ -184,9 +184,45 @@ function repairJsonString(jsonText: string): string {
 }
 
 /**
- * Google Gemini APIで間取り図を解析
+ * Google Gemini APIで間取り図を解析（リトライ機能付き）
  */
 export async function analyzeFloorPlan(
+  imageBase64: string,
+  apiKey: string,
+  maxRetries: number = 3
+): Promise<FloorPlanAnalysis> {
+  let lastError: Error | null = null
+  
+  for (let attempt = 1; attempt <= maxRetries; attempt++) {
+    try {
+      console.log(`Attempting floor plan analysis (attempt ${attempt}/${maxRetries})`)
+      return await analyzeFloorPlanInternal(imageBase64, apiKey)
+    } catch (error) {
+      lastError = error as Error
+      console.error(`Attempt ${attempt} failed:`, error)
+      
+      // 503エラー（サーバー過負荷）の場合はリトライ
+      if (error instanceof Error && error.message.includes('503')) {
+        if (attempt < maxRetries) {
+          const waitTime = attempt * 2000 // 2秒、4秒、6秒...
+          console.log(`Waiting ${waitTime}ms before retry...`)
+          await new Promise(resolve => setTimeout(resolve, waitTime))
+          continue
+        }
+      }
+      
+      // その他のエラーは即座に投げる
+      throw error
+    }
+  }
+  
+  throw new Error(`間取り図の解析に失敗しました（${maxRetries}回試行）: ${lastError?.message || 'Unknown error'}`)
+}
+
+/**
+ * Google Gemini APIで間取り図を解析（内部実装）
+ */
+async function analyzeFloorPlanInternal(
   imageBase64: string,
   apiKey: string
 ): Promise<FloorPlanAnalysis> {
@@ -285,7 +321,7 @@ living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, bal
             temperature: 0.2,  // より確定的な出力のため低めに設定
             topK: 32,
             topP: 0.95,
-            maxOutputTokens: 2048,
+            maxOutputTokens: 4096,  // 出力トークン数を増やす
           },
         }),
       }
@@ -294,6 +330,17 @@ living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, bal
     if (!response.ok) {
       const errorText = await response.text()
       console.error('Gemini API error response:', errorText)
+      
+      // 503エラー（サーバー過負荷）の場合
+      if (response.status === 503) {
+        throw new Error('Gemini API error: 503 - サーバーが一時的に過負荷状態です。しばらく待ってから再試行します。')
+      }
+      
+      // 429エラー（レート制限）の場合
+      if (response.status === 429) {
+        throw new Error('Gemini API error: 429 - APIの使用制限に達しました。しばらく待ってから再試行してください。')
+      }
+      
       throw new Error(`Gemini API error: ${response.status} - ${errorText}`)
     }
 
@@ -308,6 +355,13 @@ living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, bal
     // レスポンス構造のチェック
     if (!data.candidates || !data.candidates[0]) {
       throw new Error('画像から間取り情報を抽出できませんでした。より鮮明な間取り図をお試しください。')
+    }
+    
+    // MAX_TOKENSエラーのチェック
+    const finishReason = data.candidates[0].finishReason
+    if (finishReason === 'MAX_TOKENS') {
+      console.warn('Response was truncated due to MAX_TOKENS limit')
+      // MAX_TOKENSの場合でも、部分的なレスポンスを処理してみる
     }
     
     const text = data.candidates[0].content.parts[0].text
