@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html>
+<head><meta charset="UTF-8"><title>Test</title></head>
+<body>
+<canvas id="c" width="400" height="300"></canvas>
+<script>
+const c = document.getElementById('c').getContext('2d');
+c.fillStyle = '#fff';
+c.fillRect(0,0,400,300);
+c.strokeStyle = '#000';
+c.lineWidth = 2;
+c.strokeRect(50,50,300,200);
+c.strokeRect(50,50,150,100);
+c.strokeRect(200,50,150,100);
+c.strokeRect(50,150,150,100);
+c.strokeRect(200,150,150,100);
+c.font = '16px Arial';
+c.fillStyle = '#000';
+c.fillText('Living', 100, 105);
+c.fillText('Kitchen', 250, 105);
+c.fillText('Bedroom', 100, 205);
+c.fillText('Bathroom', 240, 205);
+</script>
+</body>
+</html>

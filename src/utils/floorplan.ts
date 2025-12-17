@@ -190,7 +190,7 @@ export async function analyzeFloorPlan(
 
   try {
     const response = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-1.5-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1/models/gemini-2.5-flash:generateContent?key=${apiKey}`,
       {
         method: 'POST',
         headers: {
@@ -223,15 +223,25 @@ export async function analyzeFloorPlan(
     )
 
     if (!response.ok) {
-      throw new Error(`Gemini API error: ${response.status}`)
+      const errorText = await response.text()
+      console.error('Gemini API error response:', errorText)
+      throw new Error(`Gemini API error: ${response.status} - ${errorText}`)
     }
 
     const data: any = await response.json()
+    console.log('Gemini API response:', JSON.stringify(data).substring(0, 500))
+    
+    // レスポンス構造のチェック
+    if (!data.candidates || !data.candidates[0]) {
+      throw new Error('Invalid Gemini API response structure')
+    }
+    
     const text = data.candidates[0].content.parts[0].text
 
     // JSONを抽出（マークダウンのコードブロックを除去）
     const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/\{[\s\S]*\}/)
     if (!jsonMatch) {
+      console.error('Failed to find JSON in response:', text.substring(0, 500))
       throw new Error('Failed to parse JSON from Gemini response')
     }
 
