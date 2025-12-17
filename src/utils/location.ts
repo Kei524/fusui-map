@@ -91,6 +91,7 @@ export type PlaceType =
   | 'hospital' // 病院
   | 'school' // 学校
   | 'station' // 駅
+  | 'library' // 図書館
 
 /**
  * 周辺施設情報
@@ -115,6 +116,7 @@ export function mapGooglePlaceType(types: string[]): PlaceType | null {
     return 'temple'
   if (types.includes('school') || types.includes('university')) return 'school'
   if (types.includes('park')) return 'park'
+  if (types.includes('library')) return 'library'
   if (
     types.includes('train_station') ||
     types.includes('subway_station') ||
@@ -163,6 +165,10 @@ export function evaluatePlaceImpact(
     school: {
       impact: '吉',
       description: '学校は活気があり、子供の成長や学業運に良い影響を与えます。',
+    },
+    library: {
+      impact: '吉',
+      description: '図書館は知識と学びの場で、文昌運（学業・知恵）を高める吉方位の施設です。',
     },
     station: {
       impact: '中立',

@@ -119,7 +119,7 @@ app.get('/api/reverse-geocode', async (c) => {
 app.get('/api/nearby-places', async (c) => {
   const lat = parseFloat(c.req.query('lat') || '0')
   const lng = parseFloat(c.req.query('lng') || '0')
-  const radius = parseInt(c.req.query('radius') || '1000')
+  const radius = parseInt(c.req.query('radius') || '2000') // 2kmに拡大
   const apiKey = c.env?.GOOGLE_MAPS_API_KEY
 
   if (!lat || !lng) {
@@ -131,20 +131,50 @@ app.get('/api/nearby-places', async (c) => {
   }
 
   try {
-    // Places API Nearby Searchを使用
-    const types = ['cemetery', 'hospital', 'park', 'place_of_worship', 'school', 'transit_station']
-    const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=${radius}&types=${types.join('|')}&key=${apiKey}`
-    
-    const response = await fetch(url)
-    const data: any = await response.json()
+    // カテゴリ別に検索して、バランスよく結果を取得
+    const searchCategories = [
+      { types: ['park'], label: '吉' },  // 公園（吉）
+      { types: ['school', 'university'], label: '吉' },  // 学校（吉）
+      { types: ['library'], label: '吉' },  // 図書館（吉）
+      { types: ['place_of_worship', 'church'], label: '中立' },  // 寺社（中立）
+      { types: ['transit_station', 'train_station', 'subway_station'], label: '中立' },  // 駅（中立）
+      { types: ['cemetery'], label: '凶' },  // 墓地（凶）
+      { types: ['hospital'], label: '凶' },  // 病院（凶）
+    ]
 
-    if (data.status !== 'OK' || !data.results) {
-      return c.json({ places: [] })
-    }
+    const allPlaces: any[] = []
+    
+    // 各カテゴリで検索（並列実行）
+    const searchPromises = searchCategories.map(async (category) => {
+      const url = `https://maps.googleapis.com/maps/api/place/nearbysearch/json?location=${lat},${lng}&radius=${radius}&types=${category.types.join('|')}&key=${apiKey}`
+      
+      try {
+        const response = await fetch(url)
+        const data: any = await response.json()
+        
+        if (data.status === 'OK' && data.results) {
+          return data.results.slice(0, 3) // 各カテゴリから最大3件
+        }
+      } catch (error) {
+        console.error(`Search error for ${category.types}:`, error)
+      }
+      return []
+    })
+
+    const searchResults = await Promise.all(searchPromises)
+    
+    // 結果を統合
+    searchResults.forEach((results) => {
+      results.forEach((place: any) => {
+        // 重複を避ける
+        if (!allPlaces.some(p => p.place_id === place.place_id)) {
+          allPlaces.push(place)
+        }
+      })
+    })
 
     // 結果を処理
-    const places = data.results
-      .slice(0, 10) // 最大10件
+    const places = allPlaces
       .map((place: any) => {
         const placeLat = place.geometry.location.lat
         const placeLng = place.geometry.location.lng
@@ -161,6 +191,7 @@ app.get('/api/nearby-places', async (c) => {
           type: placeType,
           name: place.name,
           distance: formatDistance(distance),
+          distanceMeters: distance, // ソート用
           direction: DIRECTION_NAMES[direction],
           bearing,
           impact: evaluation.impact,
@@ -168,6 +199,19 @@ app.get('/api/nearby-places', async (c) => {
         }
       })
       .filter((p: any) => p !== null)
+      .sort((a: any, b: any) => {
+        // 吉方位を優先、次に距離でソート
+        const impactOrder = { '吉': 0, '中立': 1, '凶': 2 }
+        const aOrder = impactOrder[a.impact as keyof typeof impactOrder]
+        const bOrder = impactOrder[b.impact as keyof typeof impactOrder]
+        
+        if (aOrder !== bOrder) {
+          return aOrder - bOrder
+        }
+        return a.distanceMeters - b.distanceMeters
+      })
+      .slice(0, 15) // 最大15件（バランスよく表示）
+      .map(({ distanceMeters, ...rest }) => rest) // distanceMetersを削除
 
     return c.json({ places })
   } catch (error) {

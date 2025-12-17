@@ -280,7 +280,7 @@ function getDirectionColor(category) {
 async function checkNearbyPlaces(lat, lng) {
   try {
     const response = await axios.get('/api/nearby-places', {
-      params: { lat, lng, radius: 1000 }
+      params: { lat, lng, radius: 2000 }
     });
 
     displayNearbyPlaces(response.data.places);
@@ -346,6 +346,7 @@ function getPlaceIcon(type) {
     cemetery: '🪦',
     hospital: '🏥',
     school: '🏫',
+    library: '📚',
     station: '🚉'
   };
   return icons[type] || '📍';
