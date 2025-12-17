@@ -148,16 +148,24 @@ export async function analyzeFloorPlan(
   apiKey: string
 ): Promise<FloorPlanAnalysis> {
   const prompt = `
-あなたは風水の専門家です。この間取り図を分析して、以下の情報をJSON形式で返してください：
+あなたは風水の専門家です。この間取り図を分析して、以下の情報を**正確なJSON形式**で返してください。
 
-1. 各部屋の情報（部屋の種類、位置、サイズ）
+【重要な注意事項】
+- 必ず有効なJSON形式で返してください
+- 配列やオブジェクトの最後の要素の後にカンマを付けないでください
+- 文字列はダブルクォート(")で囲んでください
+- JSONのみを返し、他の説明文は含めないでください
+
+【分析内容】
+1. 各部屋の情報（部屋の種類、名前、位置、サイズ）
 2. 玄関の位置と方向
-3. 風水的な改善提案
-4. 注意すべき点
+3. 風水的な改善提案（最大5つ）
+4. 注意すべき点（最大3つ）
 
-部屋の種類: living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, balcony, other
+【部屋の種類】
+living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, balcony, other
 
-レスポンス形式:
+【レスポンス形式】
 {
   "rooms": [
     {
@@ -173,19 +181,17 @@ export async function analyzeFloorPlan(
   ],
   "entrance": {
     "direction": "N",
-    "position": { "x": 50, "y": 0 }
+    "position": {"x": 50, "y": 0}
   },
   "suggestions": [
-    "リビングは南向きで明るく、家族が集まるのに最適です",
-    "寝室は静かな北側で、休息に適しています"
+    "リビングは南向きで明るく、家族が集まるのに最適です"
   ],
   "warnings": [
-    "トイレが中心部にあり、健康運に影響する可能性があります",
-    "キッチンと浴室が近すぎます"
+    "トイレが中心部にあり、健康運に影響する可能性があります"
   ]
 }
 
-必ず日本語で回答し、JSONのみを返してください。
+必ず上記のJSON形式に従って、日本語で回答してください。
 `
 
   try {
@@ -213,9 +219,9 @@ export async function analyzeFloorPlan(
             },
           ],
           generationConfig: {
-            temperature: 0.4,
+            temperature: 0.2,  // より確定的な出力のため低めに設定
             topK: 32,
-            topP: 1,
+            topP: 0.95,
             maxOutputTokens: 2048,
           },
         }),
@@ -231,22 +237,50 @@ export async function analyzeFloorPlan(
     const data: any = await response.json()
     console.log('Gemini API response:', JSON.stringify(data).substring(0, 500))
     
+    // promptFeedbackのチェック（ブロックされた場合）
+    if (data.promptFeedback && data.promptFeedback.blockReason) {
+      throw new Error(`画像が認識できませんでした。間取り図の画像が鮮明で、部屋の区画が明確に分かる画像をアップロードしてください。(Block reason: ${data.promptFeedback.blockReason})`)
+    }
+    
     // レスポンス構造のチェック
     if (!data.candidates || !data.candidates[0]) {
-      throw new Error('Invalid Gemini API response structure')
+      throw new Error('画像から間取り情報を抽出できませんでした。より鮮明な間取り図をお試しください。')
     }
     
     const text = data.candidates[0].content.parts[0].text
+    console.log('Gemini raw text response:', text.substring(0, 1000))
 
     // JSONを抽出（マークダウンのコードブロックを除去）
-    const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/) || text.match(/\{[\s\S]*\}/)
-    if (!jsonMatch) {
-      console.error('Failed to find JSON in response:', text.substring(0, 500))
-      throw new Error('Failed to parse JSON from Gemini response')
+    let jsonText = ''
+    const jsonMatch = text.match(/```json\s*([\s\S]*?)\s*```/)
+    if (jsonMatch) {
+      jsonText = jsonMatch[1]
+    } else {
+      const objectMatch = text.match(/\{[\s\S]*\}/)
+      if (objectMatch) {
+        jsonText = objectMatch[0]
+      } else {
+        console.error('Failed to find JSON in response:', text.substring(0, 500))
+        throw new Error('Failed to parse JSON from Gemini response')
+      }
     }
 
-    const result: FloorPlanAnalysis = JSON.parse(jsonMatch[0].replace(/```json\s*|\s*```/g, ''))
-    return result
+    // JSONをクリーンアップ（末尾のカンマなどを修正）
+    jsonText = jsonText
+      .replace(/,\s*}/g, '}')  // オブジェクト末尾の不要なカンマを除去
+      .replace(/,\s*\]/g, ']')  // 配列末尾の不要なカンマを除去
+      .trim()
+
+    console.log('Cleaned JSON:', jsonText.substring(0, 500))
+
+    try {
+      const result: FloorPlanAnalysis = JSON.parse(jsonText)
+      return result
+    } catch (parseError) {
+      console.error('JSON parse error:', parseError)
+      console.error('Failed JSON text:', jsonText)
+      throw new Error(`JSONパースエラー: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`)
+    }
   } catch (error) {
     console.error('Floor plan analysis error:', error)
     throw error
