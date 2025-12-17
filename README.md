@@ -1,21 +1,281 @@
-```txt
+# Fusui Map - AI風水診断サービス
+
+## プロジェクト概要
+
+**Fusui Map**は、生年月日と性別から本命卦を計算し、八宅派風水に基づいて吉凶方位を診断する無料WEBサービスです。
+
+- **名称**: Fusui Map (AI風水診断)
+- **目標**: 誰でも簡単に風水診断にアクセスできる便利なツールを提供
+- **主な機能**: 
+  - 本命卦(Kua数)の自動計算
+  - 八宅派風水による吉凶方位の表示
+  - 五行に基づくラッキーカラー・アイテムの提案
+  - 用途別(財運・健康・恋愛・全般)の最適方位提案
+  - インタラクティブな方位羅盤の可視化
+
+## 🌐 公開URL
+
+- **開発環境**: https://3000-ijsgyl64ia0swe1fmykjm-2e1b9533.sandbox.novita.ai
+- **API エンドポイント**: `POST /api/diagnose`
+
+## ✨ 実装済み機能 (Phase 1)
+
+### 1. 本命卦計算エンジン
+- 生年月日(西暦)と性別から本命卦を計算
+- 旧暦(立春)の調整に対応
+- 2000年前後の生まれの計算式の違いに対応
+- 本命卦の五行属性(木・火・土・金・水)を判定
+- 東四命・西四命の分類
+
+### 2. 吉凶方位診断
+- 8方位(北・北東・東・南東・南・南西・西・北西)の吉凶判定
+- 各方位の意味と影響:
+  - **大吉**: 生気(財運)、天医(健康)、延年(人間関係)
+  - **平**: 伏位(安定)
+  - **凶**: 絶命、五鬼、六殺、禍害
+- 方位ごとの具体的なアドバイス生成
+
+### 3. 五行診断システム
+- 本命卦に基づく五行属性の判定
+- ラッキーカラーの提案(木→緑、火→赤、土→黄、金→白、水→黒)
+- ラッキーアイテムの提案(観葉植物、キャンドル、陶器など)
+
+### 4. 用途別最適方位
+- **財運**: 生気の方位(デスク・金庫の配置に最適)
+- **健康**: 天医の方位(寝室・食事スペースに最適)
+- **恋愛・人間関係**: 延年の方位(リビング・対面の場に最適)
+- **安定・全般**: 伏位の方位(基本方位として推奨)
+
+### 5. ビジュアル表示
+- SVGベースの美しい方位羅盤
+- 吉凶を色分けして直感的に理解できる表示
+- レスポンシブデザイン(PC・タブレット・スマホ対応)
+- モダンでミニマルなUI(TailwindCSS使用)
+
+## 🏗️ 技術スタック
+
+### フロントエンド
+- **HTML/CSS/JavaScript**: Vanilla JS (フレームワーク不要)
+- **TailwindCSS**: ユーティリティファーストのCSSフレームワーク
+- **Font Awesome**: アイコンライブラリ
+- **Axios**: HTTPクライアント
+
+### バックエンド
+- **Hono**: 軽量で高速なTypeScriptフレームワーク
+- **TypeScript**: 型安全な開発
+- **Cloudflare Workers**: エッジランタイム環境
+
+### 開発・デプロイ
+- **Vite**: 高速ビルドツール
+- **Wrangler**: Cloudflare CLI
+- **PM2**: プロセスマネージャー(開発環境)
+- **Git**: バージョン管理
+
+## 📊 データアーキテクチャ
+
+### データモデル
+現在は完全にロジックベースで動作し、データベースは不要です。
+
+**入力データ**:
+```typescript
+{
+  year: number,    // 西暦年 (1900-2100)
+  month: number,   // 月 (1-12)
+  day: number,     // 日 (1-31)
+  gender: 'male' | 'female'
+}
+```
+
+**出力データ**:
+```typescript
+{
+  kua: number,              // 本命卦番号 (1-9, 5を除く)
+  kuaName: string,          // 本命卦名称 (坎、坤、震など)
+  element: string,          // 五行属性 (木、火、土、金、水)
+  group: string,            // 東四命 or 西四命
+  luckyColors: string[],    // ラッキーカラー
+  luckyItems: string[],     // ラッキーアイテム
+  directions: {             // 8方位の詳細情報
+    [方位]: {
+      directionName: string,
+      fortune: string,
+      description: string,
+      advice: string,
+      category: string
+    }
+  },
+  bestDirections: {         // 用途別最適方位
+    wealth: string,
+    health: string,
+    relationship: string,
+    overall: string
+  }
+}
+```
+
+### 風水ロジック
+- **八宅派風水**: 中国伝統風水の一派で、本命卦に基づいて吉凶方位を判定
+- **計算アルゴリズム**: 
+  - 生年の下2桁を一桁になるまで足す
+  - 男性: 11(または9) - 計算結果
+  - 女性: 4(または6) + 計算結果
+  - 5の場合は男性→2、女性→8に変換
+- **方位マップ**: 各本命卦ごとに8方位の吉凶が事前定義済み
+
+## 📖 ユーザーガイド
+
+### 基本的な使い方
+
+1. **生年月日を入力**
+   - 年、月、日を入力フォームに記入
+   - 1月1日〜2月3日生まれの場合は自動的に前年として計算
+
+2. **性別を選択**
+   - 男性または女性を選択
+
+3. **診断ボタンをクリック**
+   - 「今すぐ診断する」ボタンを押す
+
+4. **結果を確認**
+   - 本命卦と五行属性
+   - ラッキーカラー・アイテム
+   - 方位羅盤(吉凶の色分け表示)
+   - 用途別の最適方位
+   - 各方位の詳細アドバイス
+
+### 活用例
+
+**デスクの配置**
+- 財運の方位(生気)を確認
+- デスクをその方向に向けて配置
+
+**寝室の配置**
+- 健康の方位(天医)を確認
+- ベッドをその方向に配置
+
+**避けるべき方位**
+- 大凶方位(絶命)にトイレや玄関を配置しない
+- 長時間過ごす場所を凶方位に向けない
+
+## 🚀 ローカル開発
+
+### セットアップ
+```bash
+# リポジトリをクローン
+git clone <repository-url>
+cd fusui-map
+
+# 依存関係をインストール
 npm install
-npm run dev
+
+# ビルド
+npm run build
+
+# 開発サーバー起動 (PM2使用)
+pm2 start ecosystem.config.cjs
+
+# サービス確認
+curl http://localhost:3000
+
+# ログ確認
+pm2 logs fusui-map --nostream
 ```
 
-```txt
-npm run deploy
+### API テスト
+```bash
+# 診断APIをテスト
+curl -X POST http://localhost:3000/api/diagnose \
+  -H "Content-Type: application/json" \
+  -d '{"year": 1990, "month": 5, "day": 15, "gender": "male"}'
 ```
 
-[For generating/synchronizing types based on your Worker configuration run](https://developers.cloudflare.com/workers/wrangler/commands/#types):
+## 📝 API仕様
 
-```txt
-npm run cf-typegen
+### POST /api/diagnose
+
+**リクエスト**:
+```json
+{
+  "year": 1990,
+  "month": 5,
+  "day": 15,
+  "gender": "male"
+}
 ```
 
-Pass the `CloudflareBindings` as generics when instantiation `Hono`:
-
-```ts
-// src/index.ts
-const app = new Hono<{ Bindings: CloudflareBindings }>()
+**レスポンス** (200 OK):
+```json
+{
+  "kua": 2,
+  "kuaName": "坤(こん)",
+  "element": "土",
+  "group": "西四命",
+  "luckyColors": ["黄色", "ベージュ", "茶色"],
+  "luckyItems": ["陶器", "クリスタル", "石のアクセサリー"],
+  "directions": { ... },
+  "bestDirections": {
+    "wealth": "西",
+    "health": "北西",
+    "relationship": "北東",
+    "overall": "南西"
+  }
+}
 ```
+
+**エラーレスポンス** (400 Bad Request):
+```json
+{
+  "error": "必須項目が不足しています"
+}
+```
+
+## 🔮 今後の実装予定 (Phase 2以降)
+
+### Phase 2: 地図統合 (予定)
+- [ ] Google Maps API統合
+- [ ] 住所検索・現在地取得
+- [ ] 方位オーバーレイ表示
+- [ ] 簡易的な周辺環境チェック
+
+### Phase 3: 間取り診断 (予定)
+- [ ] 画像アップロード機能
+- [ ] OpenAI Vision APIで間取り解析
+- [ ] バグアマップオーバーレイ
+- [ ] 改善提案生成
+
+### Phase 4: プレミアム機能 (予定)
+- [ ] ユーザー登録・ログイン
+- [ ] 診断履歴の保存
+- [ ] PDFレポート出力
+- [ ] 複数物件比較
+
+### 技術的改善
+- [ ] 飛星風水(Flying Star)の年間・月間アドバイス
+- [ ] 2025年の吉凶方位(年運)
+- [ ] ユーザーフィードバック機能
+- [ ] SEO最適化
+- [ ] パフォーマンス改善
+
+## ⚠️ 免責事項
+
+- このサービスは八宅派風水の理論に基づいた参考情報を提供するものです
+- 診断結果は娯楽・環境改善ツールとしてお楽しみください
+- 重要な決定をする際は、専門の風水師にご相談ください
+
+## 📄 ライセンス
+
+© 2025 Fusui Map. All rights reserved.
+
+## 🛠️ デプロイ状況
+
+- **プラットフォーム**: Cloudflare Pages (準備中)
+- **ステータス**: ✅ 開発環境で稼働中
+- **最終更新**: 2025-12-17
+
+---
+
+**開発者メモ**:
+- Phase 1の基本機能は完全実装済み
+- APIは正常動作を確認
+- UI/UXは完成し、レスポンシブ対応済み
+- 次のステップ: Phase 2の地図統合に向けてGoogle Maps API キーの取得が必要
