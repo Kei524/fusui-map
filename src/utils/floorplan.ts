@@ -141,6 +141,49 @@ export interface FloorPlanAnalysis {
 }
 
 /**
+ * JSONの文字列をクリーンアップ
+ */
+function cleanJsonString(jsonText: string): string {
+  return jsonText
+    .replace(/,\s*}/g, '}')  // オブジェクト末尾の不要なカンマを除去
+    .replace(/,\s*\]/g, ']')  // 配列末尾の不要なカンマを除去
+    .replace(/}\s*{/g, '},{')  // 連続するオブジェクトの間にカンマを追加
+    .replace(/"\s*\n\s*"/g, '","')  // 改行で分かれた文字列を修正
+    .trim()
+}
+
+/**
+ * 壊れたJSONを修復
+ */
+function repairJsonString(jsonText: string): string {
+  // 行ごとに処理
+  const lines = jsonText.split('\n')
+  const repairedLines: string[] = []
+  
+  for (let i = 0; i < lines.length; i++) {
+    let line = lines[i].trim()
+    
+    // 空行をスキップ
+    if (!line) continue
+    
+    // コメントを除去
+    line = line.replace(/\/\/.*$/, '').trim()
+    
+    // 配列の最後の要素の後のカンマを除去
+    if (line.endsWith(',') && i < lines.length - 1) {
+      const nextLine = lines[i + 1].trim()
+      if (nextLine.startsWith(']') || nextLine.startsWith('}')) {
+        line = line.slice(0, -1)
+      }
+    }
+    
+    repairedLines.push(line)
+  }
+  
+  return repairedLines.join('\n')
+}
+
+/**
  * Google Gemini APIで間取り図を解析
  */
 export async function analyzeFloorPlan(
@@ -148,47 +191,67 @@ export async function analyzeFloorPlan(
   apiKey: string
 ): Promise<FloorPlanAnalysis> {
   const prompt = `
-あなたは風水の専門家です。この間取り図を分析して、以下の情報を**正確なJSON形式**で返してください。
+あなたは風水の専門家です。提供された画像を注意深く分析して、間取り図の情報を**正確なJSON形式**で返してください。
 
 【重要な注意事項】
+- 画像に間取り図が含まれている場合のみ、部屋情報を返してください
+- 画像が間取り図ではない場合（エラー画面、スクリーンショットなど）は、rooms配列を空にして、warningsに「間取り図が見つかりませんでした」と記載してください
 - 必ず有効なJSON形式で返してください
 - 配列やオブジェクトの最後の要素の後にカンマを付けないでください
 - 文字列はダブルクォート(")で囲んでください
 - JSONのみを返し、他の説明文は含めないでください
 
 【分析内容】
-1. 各部屋の情報（部屋の種類、名前、位置、サイズ）
-2. 玄関の位置と方向
-3. 風水的な改善提案（最大5つ）
-4. 注意すべき点（最大3つ）
+画像が間取り図の場合:
+1. 各部屋の情報（部屋の種類、日本語の名前、位置、サイズ）
+   - 位置は画像の左上を原点(0,0)、右下を(100,100)とする相対座標で表現
+   - 部屋が明確に識別できる場合のみ記載
+2. 玄関の位置と方向（方向: N, NE, E, SE, S, SW, W, NW のいずれか）
+3. 風水的な改善提案（実際の間取りに基づいた具体的な提案）
+4. 注意すべき点（実際の間取りの問題点を指摘）
+
+画像が間取り図ではない場合:
+- rooms: [] (空の配列)
+- entrance: {"direction": "不明", "position": {"x": 0, "y": 0}}
+- suggestions: [] (空の配列)
+- warnings: ["この画像は間取り図ではありません。間取り図の画像をアップロードしてください。"]
 
 【部屋の種類】
 living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, balcony, other
 
-【レスポンス形式】
+【レスポンス形式の例】
+間取り図がある場合:
 {
   "rooms": [
     {
       "type": "living",
       "name": "リビング",
-      "position": {
-        "x": 10,
-        "y": 20,
-        "width": 40,
-        "height": 30
-      }
+      "position": {"x": 20, "y": 30, "width": 35, "height": 40}
+    },
+    {
+      "type": "kitchen",
+      "name": "キッチン",
+      "position": {"x": 60, "y": 30, "width": 20, "height": 20}
     }
   ],
   "entrance": {
-    "direction": "N",
-    "position": {"x": 50, "y": 0}
+    "direction": "S",
+    "position": {"x": 50, "y": 95}
   },
   "suggestions": [
-    "リビングは南向きで明るく、家族が集まるのに最適です"
+    "リビングが南側にあり、日当たりが良く風水的に良い配置です"
   ],
   "warnings": [
-    "トイレが中心部にあり、健康運に影響する可能性があります"
+    "キッチンと浴室が隣接しており、水と火の気が衝突しています"
   ]
+}
+
+間取り図がない場合:
+{
+  "rooms": [],
+  "entrance": {"direction": "不明", "position": {"x": 0, "y": 0}},
+  "suggestions": [],
+  "warnings": ["この画像は間取り図ではありません。間取り図の画像をアップロードしてください。"]
 }
 
 必ず上記のJSON形式に従って、日本語で回答してください。
@@ -266,11 +329,7 @@ living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, bal
     }
 
     // JSONをクリーンアップ（末尾のカンマなどを修正）
-    jsonText = jsonText
-      .replace(/,\s*}/g, '}')  // オブジェクト末尾の不要なカンマを除去
-      .replace(/,\s*\]/g, ']')  // 配列末尾の不要なカンマを除去
-      .trim()
-
+    jsonText = cleanJsonString(jsonText)
     console.log('Cleaned JSON:', jsonText.substring(0, 500))
 
     try {
@@ -279,7 +338,17 @@ living, bedroom, kitchen, bathroom, toilet, entrance, dining, study, closet, bal
     } catch (parseError) {
       console.error('JSON parse error:', parseError)
       console.error('Failed JSON text:', jsonText)
-      throw new Error(`JSONパースエラー: ${parseError instanceof Error ? parseError.message : 'Unknown error'}`)
+      
+      // さらに修復を試みる
+      try {
+        const repairedJson = repairJsonString(jsonText)
+        console.log('Attempting repair with repaired JSON:', repairedJson.substring(0, 500))
+        const result: FloorPlanAnalysis = JSON.parse(repairedJson)
+        return result
+      } catch (repairError) {
+        console.error('JSON repair failed:', repairError)
+        throw new Error(`JSONパースエラー: Gemini APIの応答を解析できませんでした。別の間取り図で再度お試しください。`)
+      }
     }
   } catch (error) {
     console.error('Floor plan analysis error:', error)
