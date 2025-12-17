@@ -6,6 +6,7 @@ let map = null;
 let marker = null;
 let currentLocation = null;
 let directionOverlays = [];
+let placeMarkers = []; // 周辺施設のマーカー
 
 // Google Maps初期化
 async function initMap(apiKey) {
@@ -171,8 +172,9 @@ async function updateLocation(lat, lng, address = null) {
 
 // 方位オーバーレイを描画
 function drawDirectionOverlays(lat, lng, directions) {
-  // 既存のオーバーレイをクリア
+  // 既存のオーバーレイとマーカーをクリア
   clearDirectionOverlays();
+  clearPlaceMarkers();
 
   if (!map) return;
 
@@ -262,6 +264,14 @@ function clearDirectionOverlays() {
   directionOverlays = [];
 }
 
+// 周辺施設マーカーをクリア
+function clearPlaceMarkers() {
+  placeMarkers.forEach(marker => {
+    marker.setMap(null);
+  });
+  placeMarkers = [];
+}
+
 // 方位の色を取得
 function getDirectionColor(category) {
   const colors = {
@@ -276,6 +286,16 @@ function getDirectionColor(category) {
   return colors[category] || '#9ca3af';
 }
 
+// マーカーの色を取得
+function getMarkerColor(impact) {
+  const colors = {
+    '吉': '#22c55e',  // 緑
+    '中立': '#fbbf24', // 黄色
+    '凶': '#ef4444'   // 赤
+  };
+  return colors[impact] || '#9ca3af';
+}
+
 // 周辺環境をチェック
 async function checkNearbyPlaces(lat, lng) {
   try {
@@ -283,11 +303,75 @@ async function checkNearbyPlaces(lat, lng) {
       params: { lat, lng, radius: 2000 }
     });
 
-    displayNearbyPlaces(response.data.places);
+    const places = response.data.places;
+    displayNearbyPlaces(places);
+    displayPlaceMarkersOnMap(places);
   } catch (error) {
     console.error('Nearby places error:', error);
     // エラーは無視（APIキーがない場合など）
   }
+}
+
+// 地図上に周辺施設のマーカーを表示
+function displayPlaceMarkersOnMap(places) {
+  if (!map) return;
+  
+  // 既存のマーカーをクリア
+  clearPlaceMarkers();
+  
+  places.forEach(place => {
+    // マーカーの色を決定
+    const markerColor = getMarkerColor(place.impact);
+    const icon = getPlaceIcon(place.type);
+    
+    // カスタムマーカーを作成
+    const markerIcon = {
+      path: google.maps.SymbolPath.CIRCLE,
+      fillColor: markerColor,
+      fillOpacity: 0.9,
+      strokeColor: '#ffffff',
+      strokeWeight: 2,
+      scale: 10,
+    };
+    
+    const placeMarker = new google.maps.Marker({
+      position: { lat: place.lat, lng: place.lng },
+      map: map,
+      icon: markerIcon,
+      title: `${icon} ${place.name} (${place.impact})`,
+    });
+    
+    // 情報ウィンドウを作成
+    const infoWindow = new google.maps.InfoWindow({
+      content: `
+        <div style="padding: 8px; max-width: 250px;">
+          <h3 style="font-weight: bold; margin-bottom: 4px; font-size: 14px;">
+            ${icon} ${place.name}
+          </h3>
+          <p style="margin: 4px 0; font-size: 12px; color: #666;">
+            <strong>${place.impact}</strong> - ${place.direction} 方向 (${place.distance})
+          </p>
+          <p style="margin: 4px 0; font-size: 12px; color: #444;">
+            ${place.description}
+          </p>
+        </div>
+      `
+    });
+    
+    // クリック時に情報ウィンドウを表示
+    placeMarker.addListener('click', () => {
+      // 他の情報ウィンドウを閉じる
+      placeMarkers.forEach(m => {
+        if (m.infoWindow) {
+          m.infoWindow.close();
+        }
+      });
+      infoWindow.open(map, placeMarker);
+    });
+    
+    placeMarker.infoWindow = infoWindow;
+    placeMarkers.push(placeMarker);
+  });
 }
 
 // 周辺施設を表示

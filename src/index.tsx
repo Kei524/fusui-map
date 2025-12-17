@@ -174,7 +174,7 @@ app.get('/api/nearby-places', async (c) => {
     })
 
     // 結果を処理
-    const places = allPlaces
+    const processedPlaces = allPlaces
       .map((place: any) => {
         const placeLat = place.geometry.location.lat
         const placeLng = place.geometry.location.lng
@@ -192,6 +192,8 @@ app.get('/api/nearby-places', async (c) => {
           name: place.name,
           distance: formatDistance(distance),
           distanceMeters: distance, // ソート用
+          lat: placeLat,
+          lng: placeLng,
           direction: DIRECTION_NAMES[direction],
           bearing,
           impact: evaluation.impact,
@@ -199,19 +201,23 @@ app.get('/api/nearby-places', async (c) => {
         }
       })
       .filter((p: any) => p !== null)
-      .sort((a: any, b: any) => {
-        // 吉方位を優先、次に距離でソート
-        const impactOrder = { '吉': 0, '中立': 1, '凶': 2 }
-        const aOrder = impactOrder[a.impact as keyof typeof impactOrder]
-        const bOrder = impactOrder[b.impact as keyof typeof impactOrder]
-        
-        if (aOrder !== bOrder) {
-          return aOrder - bOrder
-        }
-        return a.distanceMeters - b.distanceMeters
-      })
-      .slice(0, 15) // 最大15件（バランスよく表示）
-      .map(({ distanceMeters, ...rest }) => rest) // distanceMetersを削除
+      .sort((a: any, b: any) => a.distanceMeters - b.distanceMeters) // 距離順にソート
+    
+    // 各カテゴリから均等に取得（吉5件、中立5件、凶5件）
+    const balancedPlaces: any[] = []
+    const byImpact = {
+      '吉': processedPlaces.filter((p: any) => p.impact === '吉').slice(0, 5),
+      '中立': processedPlaces.filter((p: any) => p.impact === '中立').slice(0, 5),
+      '凶': processedPlaces.filter((p: any) => p.impact === '凶').slice(0, 5),
+    }
+    
+    // 吉、中立、凶の順に追加
+    balancedPlaces.push(...byImpact['吉'])
+    balancedPlaces.push(...byImpact['中立'])
+    balancedPlaces.push(...byImpact['凶'])
+    
+    // distanceMetersを削除
+    const places = balancedPlaces.map(({ distanceMeters, ...rest }) => rest)
 
     return c.json({ places })
   } catch (error) {
