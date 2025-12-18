@@ -234,6 +234,77 @@ function displayAnalysisResult(result) {
           </ul>
         </div>
       ` : ''}
+      
+      <!-- アフィリエイトリンク（インテリア・不動産） -->
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg p-6 shadow-lg">
+        <h3 class="text-2xl font-bold text-gray-800 mb-4">
+          <i class="fas fa-shopping-bag mr-2 text-amber-600"></i>
+          理想の住まいを実現しよう
+        </h3>
+        <p class="text-gray-600 mb-4">
+          風水に基づいた快適な住環境を整えましょう
+        </p>
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+          <a href="https://hb.afl.rakuten.co.jp/hgc/g00q0724.2bo11c45.g00q0724.2bo12179/?pc=https%3A%2F%2Fsearch.rakuten.co.jp%2Fsearch%2Fmall%2F${encodeURIComponent('風水 インテリア 家具')}%2F" 
+             target="_blank" 
+             rel="noopener noreferrer"
+             class="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow border-l-4 border-amber-500 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-gray-800 mb-1">
+                <i class="fas fa-couch mr-2 text-amber-600"></i>
+                風水インテリア家具
+              </p>
+              <p class="text-sm text-gray-600">楽天市場で探す</p>
+            </div>
+            <i class="fas fa-external-link-alt text-gray-400 group-hover:text-amber-600 transition-colors"></i>
+          </a>
+          
+          <a href="https://www.amazon.co.jp/s?k=${encodeURIComponent('風水 収納 家具')}&tag=YOUR_AMAZON_ID" 
+             target="_blank" 
+             rel="noopener noreferrer"
+             class="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow border-l-4 border-blue-500 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-gray-800 mb-1">
+                <i class="fas fa-box-open mr-2 text-blue-600"></i>
+                整理収納アイテム
+              </p>
+              <p class="text-sm text-gray-600">Amazonで探す</p>
+            </div>
+            <i class="fas fa-external-link-alt text-gray-400 group-hover:text-blue-600 transition-colors"></i>
+          </a>
+          
+          <a href="https://suumo.jp/chintai/" 
+             target="_blank" 
+             rel="noopener noreferrer"
+             class="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow border-l-4 border-green-500 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-gray-800 mb-1">
+                <i class="fas fa-home mr-2 text-green-600"></i>
+                もっと良い物件を探す
+              </p>
+              <p class="text-sm text-gray-600">SUUMOで検索</p>
+            </div>
+            <i class="fas fa-external-link-alt text-gray-400 group-hover:text-green-600 transition-colors"></i>
+          </a>
+          
+          <a href="https://www.homes.co.jp/chintai/" 
+             target="_blank" 
+             rel="noopener noreferrer"
+             class="bg-white rounded-lg p-4 shadow-sm hover:shadow-md transition-shadow border-l-4 border-purple-500 flex items-center justify-between group">
+            <div>
+              <p class="font-bold text-gray-800 mb-1">
+                <i class="fas fa-building mr-2 text-purple-600"></i>
+                理想の間取りを探す
+              </p>
+              <p class="text-sm text-gray-600">HOME'Sで検索</p>
+            </div>
+            <i class="fas fa-external-link-alt text-gray-400 group-hover:text-purple-600 transition-colors"></i>
+          </a>
+        </div>
+        <p class="text-xs text-gray-500 mt-4 text-center">
+          ※ アフィリエイトリンクを含みます。商品購入により当サイトが収益を得る場合があります。
+        </p>
+      </div>
     </div>
   `;
 }
