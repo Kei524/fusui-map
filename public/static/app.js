@@ -5,8 +5,39 @@
 // 診断結果を格納
 let currentResult = null;
 
+// 利用状況を取得・表示（グローバル関数）
+window.loadUsageStatus = async function() {
+  try {
+    const response = await axios.get('/api/usage-status');
+    const { map, floorplan } = response.data;
+    
+    // ヘッダーバッジを更新
+    const mapUsage = document.getElementById('map-usage');
+    const floorplanUsage = document.getElementById('floorplan-usage');
+    const usageBadge = document.getElementById('usage-badge');
+    
+    if (mapUsage) {
+      mapUsage.textContent = `${map.remaining}/${map.limit}`;
+      mapUsage.className = map.remaining > 0 ? 'font-semibold text-green-600' : 'font-semibold text-red-600';
+    }
+    
+    if (floorplanUsage) {
+      floorplanUsage.textContent = `${floorplan.remaining}/${floorplan.limit}`;
+      floorplanUsage.className = floorplan.remaining > 0 ? 'font-semibold text-green-600' : 'font-semibold text-red-600';
+    }
+    
+    if (usageBadge) {
+      usageBadge.classList.remove('hidden');
+    }
+  } catch (error) {
+    console.error('Failed to load usage status:', error);
+  }
+}
+
 // フォーム送信処理
 document.addEventListener('DOMContentLoaded', () => {
+  // 利用状況を読み込み
+  window.loadUsageStatus();
   const form = document.getElementById('diagnosis-form');
   
   if (form) {

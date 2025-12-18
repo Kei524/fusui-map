@@ -99,9 +99,21 @@ async function analyzeFloorPlan() {
     
     analysisResult = response.data;
     displayAnalysisResult(analysisResult);
+    
+    // 利用状況を更新
+    if (window.loadUsageStatus) {
+      window.loadUsageStatus();
+    }
   } catch (error) {
     console.error('間取り解析エラー:', error);
-    alert('間取り図の解析に失敗しました: ' + (error.response?.data?.error || error.message));
+    
+    // 利用制限エラーの場合
+    if (error.response?.status === 429 && error.response?.data?.limitExceeded) {
+      const resetAt = error.response.data.resetAt;
+      alert(`本日の間取り診断回数を超えました\n\nリセット: ${resetAt}\n\n明日またお試しください。`);
+    } else {
+      alert('間取り図の解析に失敗しました: ' + (error.response?.data?.error || error.message));
+    }
   } finally {
     showFloorPlanLoading(false);
   }

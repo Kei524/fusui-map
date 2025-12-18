@@ -30,6 +30,7 @@ import {
 
 import { mainPage } from './pages'
 import { analyzeFloorPlan, determineBaguaArea, getBaguaAdvice, BAGUA_INFO } from './utils/floorplan'
+import { generateSessionId, checkDailyLimit, recordUsage, getUsageStatus } from './utils/rateLimit'
 
 type Bindings = {
   GOOGLE_MAPS_API_KEY?: string
@@ -119,6 +120,18 @@ app.get('/api/reverse-geocode', async (c) => {
 
 // API: 周辺施設を取得
 app.get('/api/nearby-places', async (c) => {
+  // 利用制限チェック
+  const sessionId = await generateSessionId(c.req.raw);
+  const limitCheck = await checkDailyLimit(sessionId, 'map');
+  
+  if (!limitCheck.allowed) {
+    return c.json({ 
+      error: '本日の地図診断回数を超えました',
+      resetAt: limitCheck.resetAt,
+      limitExceeded: true
+    }, 429);
+  }
+
   const lat = parseFloat(c.req.query('lat') || '0')
   const lng = parseFloat(c.req.query('lng') || '0')
   const radius = parseInt(c.req.query('radius') || '2000') // 2kmに拡大
@@ -131,6 +144,9 @@ app.get('/api/nearby-places', async (c) => {
   if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
     return c.json({ places: [] })
   }
+  
+  // 使用回数を記録
+  await recordUsage(sessionId, 'map');
 
   try {
     // カテゴリ別に検索して、バランスよく結果を取得
@@ -231,6 +247,18 @@ app.get('/api/nearby-places', async (c) => {
 // API: 間取り図解析
 app.post('/api/analyze-floorplan', async (c) => {
   try {
+    // 利用制限チェック
+    const sessionId = await generateSessionId(c.req.raw);
+    const limitCheck = await checkDailyLimit(sessionId, 'floorplan');
+    
+    if (!limitCheck.allowed) {
+      return c.json({ 
+        error: '本日の間取り診断回数を超えました',
+        resetAt: limitCheck.resetAt,
+        limitExceeded: true
+      }, 429);
+    }
+
     const body = await c.req.json()
     const { image, kuaNumber } = body
     const apiKey = c.env?.GEMINI_API_KEY
@@ -242,6 +270,9 @@ app.post('/api/analyze-floorplan', async (c) => {
     if (!apiKey || apiKey === 'YOUR_API_KEY_HERE') {
       return c.json({ error: 'Gemini APIキーが設定されていません' }, 500)
     }
+    
+    // 使用回数を記録
+    await recordUsage(sessionId, 'floorplan');
 
     // Base64データからヘッダーを除去
     const base64Data = image.replace(/^data:image\/\w+;base64,/, '')
@@ -376,6 +407,32 @@ app.post('/api/diagnose', async (c) => {
   } catch (error) {
     console.error('診断エラー:', error)
     return c.json({ error: '診断中にエラーが発生しました' }, 500)
+  }
+})
+
+// API: 利用状況を取得
+app.get('/api/usage-status', async (c) => {
+  try {
+    const sessionId = await generateSessionId(c.req.raw);
+    const status = await getUsageStatus(sessionId);
+    
+    return c.json({
+      map: {
+        used: status.map.used,
+        remaining: status.map.used ? 0 : 1,
+        limit: 1,
+        resetAt: status.map.resetAt
+      },
+      floorplan: {
+        used: status.floorplan.used,
+        remaining: status.floorplan.used ? 0 : 1,
+        limit: 1,
+        resetAt: status.floorplan.resetAt
+      }
+    });
+  } catch (error) {
+    console.error('Usage status error:', error);
+    return c.json({ error: '利用状況の取得に失敗しました' }, 500);
   }
 })
 

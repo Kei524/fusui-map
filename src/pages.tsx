@@ -25,9 +25,22 @@ export const mainPage = `
                         Fusui Map
                     </h1>
                 </div>
-                <div class="text-sm text-gray-600">
-                    <i class="fas fa-compass mr-1"></i>
-                    AI風水診断
+                <div class="flex items-center gap-4">
+                    <!-- 利用状況バッジ -->
+                    <div id="usage-badge" class="hidden md:flex items-center gap-2 text-xs">
+                        <div class="usage-item">
+                            <i class="fas fa-map-marked-alt text-blue-600"></i>
+                            <span id="map-usage" class="font-semibold">-/-</span>
+                        </div>
+                        <div class="usage-item">
+                            <i class="fas fa-home text-purple-600"></i>
+                            <span id="floorplan-usage" class="font-semibold">-/-</span>
+                        </div>
+                    </div>
+                    <div class="text-sm text-gray-600">
+                        <i class="fas fa-compass mr-1"></i>
+                        AI風水診断
+                    </div>
                 </div>
             </div>
         </div>

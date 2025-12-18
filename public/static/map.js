@@ -306,9 +306,30 @@ async function checkNearbyPlaces(lat, lng) {
     const places = response.data.places;
     displayNearbyPlaces(places);
     displayPlaceMarkersOnMap(places);
+    
+    // 利用状況を更新
+    if (window.loadUsageStatus) {
+      window.loadUsageStatus();
+    }
   } catch (error) {
     console.error('Nearby places error:', error);
-    // エラーは無視（APIキーがない場合など）
+    
+    // 利用制限エラーの場合
+    if (error.response?.status === 429 && error.response?.data?.limitExceeded) {
+      const resetAt = error.response.data.resetAt;
+      displayNearbyPlaces([]);
+      const container = document.getElementById('nearby-places-list');
+      if (container) {
+        container.innerHTML = `
+          <div class="text-center py-8">
+            <i class="fas fa-hourglass-half text-4xl text-gray-400 mb-4"></i>
+            <p class="text-gray-600 font-semibold mb-2">本日の地図診断回数を超えました</p>
+            <p class="text-sm text-gray-500">リセット: ${resetAt}</p>
+          </div>
+        `;
+      }
+    }
+    // その他のエラーは無視（APIキーがない場合など）
   }
 }
 
