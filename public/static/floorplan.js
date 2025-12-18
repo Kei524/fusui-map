@@ -235,8 +235,37 @@ function displayAnalysisResult(result) {
         </div>
       ` : ''}
       
+      <!-- SNSシェアボタン -->
+      <div class="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-lg p-6 shadow-lg">
+        <h3 class="text-2xl font-bold text-gray-800 mb-4">
+          <i class="fas fa-share-alt mr-2 text-blue-600"></i>
+          診断結果をシェアしよう
+        </h3>
+        <p class="text-gray-600 mb-4">
+          あなたの間取り診断結果をシェアして、友達にもおすすめしませんか？
+        </p>
+        <div class="flex flex-wrap gap-3 justify-center">
+          <button onclick="shareFloorPlanResult(analysisResult, 'twitter')" class="share-button bg-[#1DA1F2] hover:bg-[#1a8cd8] text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center shadow-md hover:shadow-lg">
+            <i class="fab fa-twitter mr-2"></i>
+            Twitter
+          </button>
+          <button onclick="shareFloorPlanResult(analysisResult, 'facebook')" class="share-button bg-[#1877F2] hover:bg-[#166fe5] text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center shadow-md hover:shadow-lg">
+            <i class="fab fa-facebook-f mr-2"></i>
+            Facebook
+          </button>
+          <button onclick="shareFloorPlanResult(analysisResult, 'line')" class="share-button bg-[#00B900] hover:bg-[#00a000] text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center shadow-md hover:shadow-lg">
+            <i class="fab fa-line mr-2"></i>
+            LINE
+          </button>
+          <button onclick="shareFloorPlanResult(analysisResult, 'copy')" class="share-button bg-gray-600 hover:bg-gray-700 text-white px-6 py-3 rounded-lg font-medium transition-colors flex items-center shadow-md hover:shadow-lg">
+            <i class="fas fa-link mr-2"></i>
+            リンクコピー
+          </button>
+        </div>
+      </div>
+      
       <!-- アフィリエイトリンク（インテリア・不動産） -->
-      <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg p-6 shadow-lg">
+      <div class="bg-gradient-to-r from-amber-50 to-orange-50 rounded-lg p-6 shadow-lg mt-6">
         <h3 class="text-2xl font-bold text-gray-800 mb-4">
           <i class="fas fa-shopping-bag mr-2 text-amber-600"></i>
           理想の住まいを実現しよう

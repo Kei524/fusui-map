@@ -9,7 +9,23 @@ export const mainPage = `
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Fusui Map - AI風水診断</title>
-    <meta name="description" content="生年月日から本命卦を計算し、あなたの吉凶方位を診断します。地図で方位を確認できます。">
+    <meta name="description" content="生年月日から本命卦を計算し、あなたの吉凶方位を診断します。AIで間取り図も解析できます。">
+    
+    <!-- OGP Meta Tags -->
+    <meta property="og:title" content="Fusui Map - AI風水診断">
+    <meta property="og:description" content="生年月日から本命卦を計算し、吉凶方位を診断。AIで間取り図の風水分析も無料で！">
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://fusui-map.pages.dev">
+    <meta property="og:image" content="https://fusui-map.pages.dev/static/ogp-image.png">
+    <meta property="og:site_name" content="Fusui Map">
+    <meta property="og:locale" content="ja_JP">
+    
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:title" content="Fusui Map - AI風水診断">
+    <meta name="twitter:description" content="生年月日から本命卦を計算し、吉凶方位を診断。AIで間取り図の風水分析も無料で！">
+    <meta name="twitter:image" content="https://fusui-map.pages.dev/static/ogp-image.png">
+    
     <script src="https://cdn.tailwindcss.com"></script>
     <link href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css" rel="stylesheet">
     <link href="/static/styles.css" rel="stylesheet">
@@ -423,6 +439,7 @@ export const mainPage = `
     </footer>
 
     <script src="https://cdn.jsdelivr.net/npm/axios@1.6.0/dist/axios.min.js"></script>
+    <script src="/static/share.js"></script>
     <script src="/static/app.js"></script>
     <script src="/static/map.js"></script>
     <script src="/static/floorplan.js"></script>
