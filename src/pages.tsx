@@ -48,6 +48,17 @@ export const mainPage = `
 
     <!-- メインコンテンツ -->
     <main class="max-w-7xl mx-auto px-4 py-8 sm:px-6 lg:px-8">
+        <!-- 広告スペース: トップバナー（レスポンシブ） -->
+        <div class="ad-container mb-8 flex justify-center" id="ad-top-banner">
+            <!-- AdSense審査後にコードを挿入 -->
+            <div class="ad-placeholder" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 20px; text-align: center; border: 2px dashed #d1d5db; border-radius: 8px; width: 100%; max-width: 728px; min-height: 90px; display: flex; align-items: center; justify-content: center;">
+                <div>
+                    <i class="fas fa-ad text-gray-400 text-3xl mb-2"></i>
+                    <p style="color: #9ca3af; font-size: 14px; margin: 0;">広告スペース（レスポンシブ）</p>
+                </div>
+            </div>
+        </div>
+
         <!-- イントロダクション -->
         <div class="text-center mb-12 fade-in">
             <h2 class="text-4xl font-bold text-gray-800 mb-4">
@@ -175,6 +186,16 @@ export const mainPage = `
                 </div>
             </div>
 
+            <!-- 広告スペース: フォーム下（レスポンシブ） -->
+            <div class="ad-container my-8 flex justify-center" id="ad-below-form">
+                <div class="ad-placeholder" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 20px; text-align: center; border: 2px dashed #d1d5db; border-radius: 8px; width: 100%; max-width: 728px; min-height: 90px; display: flex; align-items: center; justify-content: center;">
+                    <div>
+                        <i class="fas fa-ad text-gray-400 text-3xl mb-2"></i>
+                        <p style="color: #9ca3af; font-size: 14px; margin: 0;">広告スペース（レスポンシブ）</p>
+                    </div>
+                </div>
+            </div>
+
             <!-- ローディング -->
             <div id="loading" class="hidden text-center my-12">
                 <div class="spinner mx-auto mb-4"></div>
@@ -183,7 +204,27 @@ export const mainPage = `
 
             <!-- 診断結果 -->
             <div id="result-container" class="hidden fade-in">
+                <!-- 広告スペース: 診断結果上（レスポンシブ） -->
+                <div class="ad-container my-8 flex justify-center" id="ad-above-result">
+                    <div class="ad-placeholder" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 20px; text-align: center; border: 2px dashed #d1d5db; border-radius: 8px; width: 100%; max-width: 728px; min-height: 90px; display: flex; align-items: center; justify-content: center;">
+                        <div>
+                            <i class="fas fa-ad text-gray-400 text-3xl mb-2"></i>
+                            <p style="color: #9ca3af; font-size: 14px; margin: 0;">広告スペース（レスポンシブ）</p>
+                        </div>
+                    </div>
+                </div>
+
                 <div id="result-content"></div>
+
+                <!-- 広告スペース: 診断結果下（レスポンシブ） -->
+                <div class="ad-container my-8 flex justify-center" id="ad-below-result">
+                    <div class="ad-placeholder" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 20px; text-align: center; border: 2px dashed #d1d5db; border-radius: 8px; width: 100%; max-width: 728px; min-height: 90px; display: flex; align-items: center; justify-content: center;">
+                        <div>
+                            <i class="fas fa-ad text-gray-400 text-3xl mb-2"></i>
+                            <p style="color: #9ca3af; font-size: 14px; margin: 0;">広告スペース（レスポンシブ）</p>
+                        </div>
+                    </div>
+                </div>
             </div>
         </div>
 
@@ -349,14 +390,34 @@ export const mainPage = `
         </div>
     </main>
 
+    <!-- 広告スペース: フッター上（レスポンシブ） -->
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mb-8">
+        <div class="ad-container flex justify-center" id="ad-before-footer">
+            <div class="ad-placeholder" style="background: linear-gradient(135deg, #f3f4f6 0%, #e5e7eb 100%); padding: 20px; text-align: center; border: 2px dashed #d1d5db; border-radius: 8px; width: 100%; max-width: 728px; min-height: 90px; display: flex; align-items: center; justify-content: center;">
+                <div>
+                    <i class="fas fa-ad text-gray-400 text-3xl mb-2"></i>
+                    <p style="color: #9ca3af; font-size: 14px; margin: 0;">広告スペース（レスポンシブ）</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- フッター -->
     <footer class="bg-white mt-16 py-8 border-t border-gray-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 text-center">
+            <div class="mb-4">
+                <a href="#" onclick="alert('プライバシーポリシーページは準備中です。詳細はPRIVACY_POLICY.mdをご覧ください。'); return false;" class="text-sm text-gray-600 hover:text-purple-600 mx-2 underline">プライバシーポリシー</a>
+                <span class="text-gray-400">|</span>
+                <a href="#" onclick="alert('お問い合わせページは準備中です。'); return false;" class="text-sm text-gray-600 hover:text-purple-600 mx-2 underline">お問い合わせ</a>
+            </div>
             <p class="text-gray-600">
                 &copy; 2025 Fusui Map. All rights reserved.
             </p>
             <p class="text-xs text-gray-500 mt-2">
                 Phase 3: AI間取り診断機能を追加しました 🏠🤖
+            </p>
+            <p class="text-xs text-gray-400 mt-2">
+                当サイトではGoogle AdSenseを使用しています。広告配信にCookieを使用する場合があります。
             </p>
         </div>
     </footer>
